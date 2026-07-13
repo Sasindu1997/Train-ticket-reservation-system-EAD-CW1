@@ -1,0 +1,68 @@
+@model List<TrainTicketReservation.Models.Booking>
+@inject TrainTicketReservation.Services.IScheduleService ScheduleService
+@{
+    ViewData["Title"] = "Bookings";
+}
+
+<h1>Bookings</h1>
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">Create New Booking</a>
+</p>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Passenger</th>
+            <th>Train & Route</th>
+            <th>Travel Date</th>
+            <th>Seats</th>
+            <th>Price</th>
+            <th>Recurring</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var booking in Model)
+        {
+            var schedule = ScheduleService.GetById(booking.TrainScheduleId);
+            <tr>
+                <td>@booking.PassengerName</td>
+                <td>@schedule?.TrainName<br /><small>@schedule?.RouteLabel</small></td>
+                <td>@booking.TravelDate.ToShortDateString()</td>
+                <td>@booking.SeatsBooked</td>
+                <td>LKR @booking.PricePaid.ToString("N2")</td>
+                <td>
+                    @if (booking.IsRecurring)
+                    {
+                        <span class="badge bg-info">@booking.Recurrence</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">One-time</span>
+                    }
+                </td>
+                <td>
+                    @if (booking.Status == TrainTicketReservation.Models.BookingStatus.Confirmed)
+                    {
+                        <span class="badge bg-success">Confirmed</span>
+                    }
+                    else if (booking.Status == TrainTicketReservation.Models.BookingStatus.Cancelled)
+                    {
+                        <span class="badge bg-danger">Cancelled</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-secondary">Completed</span>
+                    }
+                </td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@booking.Id" class="btn btn-sm btn-info">Details</a>
+                    <a asp-action="Edit" asp-route-id="@booking.Id" class="btn btn-sm btn-warning">Edit</a>
+                    <a asp-action="Delete" asp-route-id="@booking.Id" class="btn btn-sm btn-danger">Delete</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

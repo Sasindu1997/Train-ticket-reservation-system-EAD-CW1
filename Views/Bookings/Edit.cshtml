@@ -1,0 +1,130 @@
+@model TrainTicketReservation.ViewModels.BookingFormViewModel
+@{
+    ViewData["Title"] = "Edit Booking";
+}
+
+<h1>Edit Booking</h1>
+
+<form asp-action="Edit" method="post">
+    <input asp-for="Booking.Id" type="hidden" />
+    <input asp-for="Booking.CreatedAt" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label asp-for="Booking.PassengerName" class="form-label"></label>
+                <input asp-for="Booking.PassengerName" class="form-control" />
+                <span asp-validation-for="Booking.PassengerName" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Booking.TrainScheduleId" class="form-label">Train Schedule</label>
+                <select asp-for="Booking.TrainScheduleId" class="form-control" id="scheduleSelect">
+                    @foreach (var schedule in Model.AvailableSchedules)
+                    {
+                        <option value="@schedule.Id">@schedule.TrainName - @schedule.RouteLabel</option>
+                    }
+                </select>
+                <span asp-validation-for="Booking.TrainScheduleId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Booking.TravelDate" class="form-label"></label>
+                <input asp-for="Booking.TravelDate" type="date" class="form-control" id="travelDate" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                <span asp-validation-for="Booking.TravelDate" class="text-danger"></span>
+                <small class="form-text text-muted">Cannot book tickets for past dates</small>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Booking.SeatsBooked" class="form-label"></label>
+                <input asp-for="Booking.SeatsBooked" class="form-control" id="seatsBooked" />
+                <span asp-validation-for="Booking.SeatsBooked" class="text-danger"></span>
+                <div id="availabilityMessage" class="form-text"></div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Booking.PricePaid" class="form-label"></label>
+                <input asp-for="Booking.PricePaid" class="form-control" />
+                <span asp-validation-for="Booking.PricePaid" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="mb-3 form-check">
+                <input asp-for="Booking.IsRecurring" class="form-check-input" id="isRecurring" />
+                <label asp-for="Booking.IsRecurring" class="form-check-label"></label>
+            </div>
+
+            <div id="recurrenceSection" style="display: @(Model.Booking.IsRecurring ? "block" : "none");">
+                <div class="mb-3">
+                    <label asp-for="Booking.Recurrence" class="form-label"></label>
+                    <select asp-for="Booking.Recurrence" class="form-control">
+                        <option value="None">None</option>
+                        <option value="Daily">Daily</option>
+                        <option value="Weekly">Weekly</option>
+                    </select>
+                    <span asp-validation-for="Booking.Recurrence" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Booking.RecurrenceEndDate" class="form-label"></label>
+                    <input asp-for="Booking.RecurrenceEndDate" type="date" class="form-control" />
+                    <span asp-validation-for="Booking.RecurrenceEndDate" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Booking.SpecialRequestNotes" class="form-label"></label>
+                <textarea asp-for="Booking.SpecialRequestNotes" class="form-control" rows="3"></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Booking.Status" class="form-label"></label>
+                <select asp-for="Booking.Status" class="form-control">
+                    <option value="Confirmed">Confirmed</option>
+                    <option value="Cancelled">Cancelled</option>
+                    <option value="Completed">Completed</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        document.getElementById('isRecurring').addEventListener('change', function() {
+            var section = document.getElementById('recurrenceSection');
+            section.style.display = this.checked ? 'block' : 'none';
+        });
+
+        function checkAvailability() {
+            var scheduleId = document.getElementById('scheduleSelect').value;
+            var travelDate = document.getElementById('travelDate').value;
+
+            if (scheduleId && travelDate) {
+                fetch('/Bookings/CheckAvailability?scheduleId=' + scheduleId + '&date=' + travelDate)
+                    .then(response => response.json())
+                    .then(data => {
+                        var msg = document.getElementById('availabilityMessage');
+                        if (data.availableSeats > 0) {
+                            msg.textContent = data.availableSeats + ' seats available';
+                            msg.className = 'form-text text-success';
+                        } else {
+                            msg.textContent = 'No seats available';
+                            msg.className = 'form-text text-danger';
+                        }
+                    });
+            }
+        }
+
+        document.getElementById('scheduleSelect').addEventListener('change', checkAvailability);
+        document.getElementById('travelDate').addEventListener('change', checkAvailability);
+    </script>
+}

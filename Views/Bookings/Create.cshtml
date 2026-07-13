@@ -1,0 +1,187 @@
+@model TrainTicketReservation.ViewModels.BookingFormViewModel
+@{
+    ViewData["Title"] = "Create Booking";
+}
+
+<h1>Create New Booking</h1>
+
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label asp-for="Booking.PassengerName" class="form-label"></label>
+                <input asp-for="Booking.PassengerName" class="form-control" />
+                <span asp-validation-for="Booking.PassengerName" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Booking.TrainScheduleId" class="form-label">Train Schedule</label>
+                <select asp-for="Booking.TrainScheduleId" class="form-control" id="scheduleSelect">
+                    <option value="">Select a schedule</option>
+                    @foreach (var schedule in Model.AvailableSchedules)
+                    {
+                        <option value="@schedule.Id">@schedule.TrainName - @schedule.RouteLabel</option>
+                    }
+                </select>
+                <span asp-validation-for="Booking.TrainScheduleId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Booking.TravelDate" class="form-label"></label>
+                <input asp-for="Booking.TravelDate" type="date" class="form-control" id="travelDate" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                <span asp-validation-for="Booking.TravelDate" class="text-danger"></span>
+                <small class="form-text text-muted">Cannot book tickets for past dates</small>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Booking.SeatsBooked" class="form-label"></label>
+                <input asp-for="Booking.SeatsBooked" class="form-control" id="seatsBooked" value="1" min="1" max="10" />
+                <span asp-validation-for="Booking.SeatsBooked" class="text-danger"></span>
+                <div id="availabilityMessage" class="form-text"></div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Booking.PricePaid" class="form-label"></label>
+                <input asp-for="Booking.PricePaid" class="form-control" id="pricePaid" readonly />
+                <span asp-validation-for="Booking.PricePaid" class="text-danger"></span>
+                <small class="form-text text-muted">Price is calculated automatically based on seats booked</small>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="mb-3 form-check">
+                <input asp-for="Booking.IsRecurring" class="form-check-input" id="isRecurring" />
+                <label asp-for="Booking.IsRecurring" class="form-check-label"></label>
+            </div>
+
+            <div id="recurrenceSection" style="display: none;">
+                <div class="mb-3">
+                    <label asp-for="Booking.Recurrence" class="form-label"></label>
+                    <select asp-for="Booking.Recurrence" class="form-control">
+                        <option value="None">None</option>
+                        <option value="Daily">Daily</option>
+                        <option value="Weekly">Weekly</option>
+                    </select>
+                    <span asp-validation-for="Booking.Recurrence" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Booking.RecurrenceEndDate" class="form-label"></label>
+                    <input asp-for="Booking.RecurrenceEndDate" type="date" class="form-control" />
+                    <span asp-validation-for="Booking.RecurrenceEndDate" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Booking.SpecialRequestNotes" class="form-label"></label>
+                <textarea asp-for="Booking.SpecialRequestNotes" class="form-control" rows="3"></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Booking.Status" class="form-label"></label>
+                <select asp-for="Booking.Status" class="form-control">
+                    <option value="Confirmed">Confirmed</option>
+                    <option value="Cancelled">Cancelled</option>
+                    <option value="Completed">Completed</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <button type="submit" class="btn btn-primary">Create Booking</button>
+        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        var schedulePrices = {
+            @foreach (var schedule in Model.AvailableSchedules)
+            {
+                @:@schedule.Id: @schedule.BasePrice,
+            }
+        };
+
+        document.getElementById('isRecurring').addEventListener('change', function() {
+            var section = document.getElementById('recurrenceSection');
+            section.style.display = this.checked ? 'block' : 'none';
+        });
+
+        function calculatePrice() {
+            var scheduleId = document.getElementById('scheduleSelect').value;
+            var seatsBooked = parseInt(document.getElementById('seatsBooked').value);
+            var pricePaidInput = document.getElementById('pricePaid');
+
+            if (scheduleId && seatsBooked > 0) {
+                var basePrice = schedulePrices[scheduleId];
+                if (basePrice) {
+                    var totalPrice = (basePrice * seatsBooked).toFixed(2);
+                    pricePaidInput.value = totalPrice;
+                }
+            } else {
+                pricePaidInput.value = '';
+            }
+        }
+
+        function validateSeats() {
+            var seatsInput = document.getElementById('seatsBooked');
+            var seats = parseInt(seatsInput.value);
+
+            if (isNaN(seats) || seats < 1) {
+                seatsInput.setCustomValidity('Please enter at least 1 seat');
+                return false;
+            } else if (seats > 10) {
+                seatsInput.setCustomValidity('Maximum 10 seats allowed per booking');
+                return false;
+            } else {
+                seatsInput.setCustomValidity('');
+                return true;
+            }
+        }
+
+        function checkAvailability() {
+            var scheduleId = document.getElementById('scheduleSelect').value;
+            var travelDate = document.getElementById('travelDate').value;
+            var seatsBooked = parseInt(document.getElementById('seatsBooked').value);
+
+            if (scheduleId && travelDate) {
+                fetch('/Bookings/CheckAvailability?scheduleId=' + scheduleId + '&date=' + travelDate)
+                    .then(response => response.json())
+                    .then(data => {
+                        var msg = document.getElementById('availabilityMessage');
+                        if (data.availableSeats > 0) {
+                            if (seatsBooked && seatsBooked > data.availableSeats) {
+                                msg.textContent = 'Only ' + data.availableSeats + ' seats available (you requested ' + seatsBooked + ')';
+                                msg.className = 'form-text text-warning';
+                            } else {
+                                msg.textContent = data.availableSeats + ' seats available';
+                                msg.className = 'form-text text-success';
+                            }
+                        } else {
+                            msg.textContent = 'No seats available for this date';
+                            msg.className = 'form-text text-danger';
+                        }
+                    });
+            }
+        }
+
+        document.getElementById('scheduleSelect').addEventListener('change', function() {
+            calculatePrice();
+            checkAvailability();
+        });
+
+        document.getElementById('seatsBooked').addEventListener('input', function() {
+            validateSeats();
+            calculatePrice();
+            checkAvailability();
+        });
+
+        document.getElementById('travelDate').addEventListener('change', checkAvailability);
+
+        calculatePrice();
+    </script>
+}

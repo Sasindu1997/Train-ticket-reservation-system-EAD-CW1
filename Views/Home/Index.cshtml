@@ -1,0 +1,71 @@
+﻿@model TrainTicketReservation.ViewModels.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<h1>Train Ticket Reservation System</h1>
+
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-primary mb-3">
+            <div class="card-body">
+                <h5 class="card-title">Total Schedules</h5>
+                <p class="card-text display-4">@Model.TotalSchedules</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-success mb-3">
+            <div class="card-body">
+                <h5 class="card-title">Upcoming Bookings</h5>
+                <p class="card-text display-4">@Model.UpcomingBookings</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-warning mb-3">
+            <div class="card-body">
+                <h5 class="card-title">Pending Requests</h5>
+                <p class="card-text display-4">@Model.PendingRequests</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-info mb-3">
+            <div class="card-body">
+                <h5 class="card-title">This Week Revenue</h5>
+                <p class="card-text display-4">£@Model.WeekRevenue.ToString("N0")</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Manage Bookings</h5>
+                <p class="card-text">Create, view, and manage train ticket bookings.</p>
+                <a href="@Url.Action("Index", "Bookings")" class="btn btn-primary">Go to Bookings</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">View Reports</h5>
+                <p class="card-text">Generate and export weekly booking reports.</p>
+                <a href="@Url.Action("Weekly", "Reports")" class="btn btn-primary">View Reports</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Prediction Assistant</h5>
+                <p class="card-text">Get occupancy predictions and price suggestions.</p>
+                <a href="@Url.Action("Index", "Chatbot")" class="btn btn-primary">Launch Assistant</a>
+            </div>
+        </div>
+    </div>
+</div>

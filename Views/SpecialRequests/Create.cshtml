@@ -1,0 +1,63 @@
+@model TrainTicketReservation.Models.SpecialRequest
+@{
+    ViewData["Title"] = "Create Special Request";
+    var bookings = ViewBag.Bookings as List<TrainTicketReservation.Models.Booking>;
+}
+
+<h1>Create Special Request</h1>
+
+<form asp-action="Create" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <div class="mb-3">
+        <label asp-for="BookingId" class="form-label">Booking</label>
+        <select asp-for="BookingId" class="form-control">
+            <option value="">Select a booking</option>
+            @foreach (var booking in bookings)
+            {
+                <option value="@booking.Id" selected="@(Model.BookingId == booking.Id)">
+                    @booking.PassengerName - @booking.TravelDate.ToShortDateString()
+                </option>
+            }
+        </select>
+        <span asp-validation-for="BookingId" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Type" class="form-label"></label>
+        <select asp-for="Type" class="form-control">
+            <option value="MealPreference">Meal Preference</option>
+            <option value="WheelchairAccess">Wheelchair Access</option>
+            <option value="ExtraLuggage">Extra Luggage</option>
+            <option value="WindowSeat">Window Seat</option>
+            <option value="QuietCoach">Quiet Coach</option>
+            <option value="Other">Other</option>
+        </select>
+        <span asp-validation-for="Type" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Details" class="form-label"></label>
+        <textarea asp-for="Details" class="form-control" rows="3" maxlength="1000"></textarea>
+        <span asp-validation-for="Details" class="text-danger"></span>
+        <small class="form-text text-muted">Please provide detailed information (5-1000 characters)</small>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Status" class="form-label"></label>
+        <select asp-for="Status" class="form-control">
+            <option value="Pending">Pending</option>
+            <option value="Fulfilled">Fulfilled</option>
+            <option value="Rejected">Rejected</option>
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <button type="submit" class="btn btn-primary">Create</button>
+        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

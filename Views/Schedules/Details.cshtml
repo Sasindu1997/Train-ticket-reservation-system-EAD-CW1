@@ -1,0 +1,48 @@
+@model TrainTicketReservation.Models.TrainSchedule
+@{
+    ViewData["Title"] = "Schedule Details";
+}
+
+<h1>Schedule Details</h1>
+
+<div class="card">
+    <div class="card-body">
+        <h5 class="card-title">@Model.TrainName</h5>
+        <dl class="row">
+            <dt class="col-sm-3">Route</dt>
+            <dd class="col-sm-9">@Model.RouteLabel</dd>
+
+            <dt class="col-sm-3">Departure Time</dt>
+            <dd class="col-sm-9">@Model.DepartureTime.ToString(@"hh\:mm")</dd>
+
+            <dt class="col-sm-3">Arrival Time</dt>
+            <dd class="col-sm-9">@Model.ArrivalTime.ToString(@"hh\:mm")</dd>
+
+            <dt class="col-sm-3">Operating Days</dt>
+            <dd class="col-sm-9">@Model.OperatingDaysLabel</dd>
+
+            <dt class="col-sm-3">Total Seats</dt>
+            <dd class="col-sm-9">@Model.TotalSeats</dd>
+
+            <dt class="col-sm-3">Base Price</dt>
+            <dd class="col-sm-9">LKR @Model.BasePrice.ToString("N2")</dd>
+
+            <dt class="col-sm-3">Status</dt>
+            <dd class="col-sm-9">
+                @if (Model.IsUnderMaintenance)
+                {
+                    <span class="badge bg-danger">Under Maintenance</span>
+                }
+                else
+                {
+                    <span class="badge bg-success">Active</span>
+                }
+            </dd>
+        </dl>
+    </div>
+</div>
+
+<div class="mt-3">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Edit</a>
+    <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+</div>

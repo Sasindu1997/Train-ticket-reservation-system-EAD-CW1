@@ -1,0 +1,46 @@
+@model TrainTicketReservation.Models.SpecialRequest
+@{
+    ViewData["Title"] = "Special Request Details";
+    var booking = ViewBag.Booking as TrainTicketReservation.Models.Booking;
+}
+
+<h1>Special Request Details</h1>
+
+<div class="card">
+    <div class="card-body">
+        <dl class="row">
+            <dt class="col-sm-3">Booking</dt>
+            <dd class="col-sm-9">@booking?.PassengerName - @booking?.TravelDate.ToShortDateString()</dd>
+
+            <dt class="col-sm-3">Type</dt>
+            <dd class="col-sm-9">@Model.Type</dd>
+
+            <dt class="col-sm-3">Details</dt>
+            <dd class="col-sm-9">@Model.Details</dd>
+
+            <dt class="col-sm-3">Status</dt>
+            <dd class="col-sm-9">
+                @if (Model.Status == TrainTicketReservation.Models.SpecialRequestStatus.Pending)
+                {
+                    <span class="badge bg-warning">Pending</span>
+                }
+                else if (Model.Status == TrainTicketReservation.Models.SpecialRequestStatus.Fulfilled)
+                {
+                    <span class="badge bg-success">Fulfilled</span>
+                }
+                else
+                {
+                    <span class="badge bg-danger">Rejected</span>
+                }
+            </dd>
+
+            <dt class="col-sm-3">Created</dt>
+            <dd class="col-sm-9">@Model.CreatedAt.ToString("g")</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="mt-3">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-warning">Edit</a>
+    <a asp-action="Index" class="btn btn-secondary">Back to List</a>
+</div>

@@ -1,0 +1,92 @@
+@model TrainTicketReservation.ViewModels.WeeklyReportViewModel
+@{
+    ViewData["Title"] = "Weekly Report";
+    var weekEnd = Model.WeekStart.AddDays(6);
+}
+
+<h1>Weekly Report</h1>
+<h4>Week of @Model.WeekStart.ToShortDateString() - @weekEnd.ToShortDateString()</h4>
+
+<div class="mb-3">
+    <a asp-action="Weekly" asp-route-weekStart="@Model.WeekStart.AddDays(-7)" class="btn btn-secondary">Previous Week</a>
+    <a asp-action="Weekly" class="btn btn-primary">This Week</a>
+    <a asp-action="Weekly" asp-route-weekStart="@Model.WeekStart.AddDays(7)" class="btn btn-secondary">Next Week</a>
+    <a asp-action="ExportCsv" asp-route-weekStart="@Model.WeekStart" class="btn btn-success">Export CSV</a>
+</div>
+
+<div class="row">
+    @foreach (var day in Model.Days)
+    {
+        <div class="col-12 mb-3">
+            <div class="card">
+                <div class="card-header">
+                    <h5>@day.Date.ToString("dddd, MMMM dd")</h5>
+                </div>
+                <div class="card-body">
+                    @if (day.Occurrences.Any())
+                    {
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Passenger</th>
+                                    <th>Train</th>
+                                    <th>Route</th>
+                                    <th>Seats</th>
+                                    <th>Price</th>
+                                    <th>Special Requests</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var occurrence in day.Occurrences)
+                                {
+                                    <tr>
+                                        <td>@occurrence.Booking.PassengerName</td>
+                                        <td>@occurrence.Schedule.TrainName</td>
+                                        <td>@occurrence.Schedule.RouteLabel</td>
+                                        <td>@occurrence.Booking.SeatsBooked</td>
+                                        <td>LKR@occurrence.Booking.PricePaid.ToString("N2")</td>
+                                        <td>
+                                            @if (occurrence.SpecialRequests.Any())
+                                            {
+                                                <ul class="mb-0">
+                                                    @foreach (var req in occurrence.SpecialRequests)
+                                                    {
+                                                        <li>@req.Type: @req.Details</li>
+                                                    }
+                                                </ul>
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted">None</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        <div class="row mt-2">
+                            <div class="col-md-4"><strong>Bookings:</strong> @day.BookingCount</div>
+                            <div class="col-md-4"><strong>Revenue:</strong> LKR@day.Revenue.ToString("N2")</div>
+                            <div class="col-md-4"><strong>Special Requests:</strong> @day.SpecialRequestCount</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted">No bookings for this day</p>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="card bg-light">
+    <div class="card-body">
+        <h5>Week Totals</h5>
+        <div class="row">
+            <div class="col-md-4"><strong>Total Bookings:</strong> @Model.TotalBookings</div>
+            <div class="col-md-4"><strong>Total Revenue:</strong> LKR@Model.TotalRevenue.ToString("N2")</div>
+            <div class="col-md-4"><strong>Total Special Requests:</strong> @Model.TotalSpecialRequests</div>
+        </div>
+    </div>
+</div>

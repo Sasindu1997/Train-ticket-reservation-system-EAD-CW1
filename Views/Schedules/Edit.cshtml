@@ -1,0 +1,119 @@
+@model TrainTicketReservation.Models.TrainSchedule
+@{
+    ViewData["Title"] = "Edit Schedule";
+}
+
+<h1>Edit Schedule</h1>
+
+<form asp-action="Edit" method="post">
+    <input asp-for="Id" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label asp-for="TrainName" class="form-label"></label>
+                <input asp-for="TrainName" class="form-control" />
+                <span asp-validation-for="TrainName" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Origin" class="form-label"></label>
+                <input asp-for="Origin" class="form-control" />
+                <span asp-validation-for="Origin" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Destination" class="form-label"></label>
+                <input asp-for="Destination" class="form-control" />
+                <span asp-validation-for="Destination" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="DepartureTime" class="form-label"></label>
+                <input asp-for="DepartureTime" type="time" class="form-control" />
+                <span asp-validation-for="DepartureTime" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="ArrivalTime" class="form-label"></label>
+                <input asp-for="ArrivalTime" type="time" class="form-control" />
+                <span asp-validation-for="ArrivalTime" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="mb-3">
+                <label class="form-label">Operating Days</label><br />
+                @{
+                    var checkedDays = Model.OperatingDays;
+                }
+                <div class="form-check">
+                    <input type="checkbox" name="OperatingDays" value="@DayOfWeek.Monday" class="form-check-input" id="Monday"
+                           @(checkedDays.Contains(DayOfWeek.Monday) ? "checked" : "") />
+                    <label class="form-check-label" for="Monday">Monday</label>
+                </div>
+                <div class="form-check">
+                    <input type="checkbox" name="OperatingDays" value="@DayOfWeek.Tuesday" class="form-check-input" id="Tuesday"
+                           @(checkedDays.Contains(DayOfWeek.Tuesday) ? "checked" : "") />
+                    <label class="form-check-label" for="Tuesday">Tuesday</label>
+                </div>
+                <div class="form-check">
+                    <input type="checkbox" name="OperatingDays" value="@DayOfWeek.Wednesday" class="form-check-input" id="Wednesday"
+                           @(checkedDays.Contains(DayOfWeek.Wednesday) ? "checked" : "") />
+                    <label class="form-check-label" for="Wednesday">Wednesday</label>
+                </div>
+                <div class="form-check">
+                    <input type="checkbox" name="OperatingDays" value="@DayOfWeek.Thursday" class="form-check-input" id="Thursday"
+                           @(checkedDays.Contains(DayOfWeek.Thursday) ? "checked" : "") />
+                    <label class="form-check-label" for="Thursday">Thursday</label>
+                </div>
+                <div class="form-check">
+                    <input type="checkbox" name="OperatingDays" value="@DayOfWeek.Friday" class="form-check-input" id="Friday"
+                           @(checkedDays.Contains(DayOfWeek.Friday) ? "checked" : "") />
+                    <label class="form-check-label" for="Friday">Friday</label>
+                </div>
+                <div class="form-check">
+                    <input type="checkbox" name="OperatingDays" value="@DayOfWeek.Saturday" class="form-check-input" id="Saturday"
+                           @(checkedDays.Contains(DayOfWeek.Saturday) ? "checked" : "") />
+                    <label class="form-check-label" for="Saturday">Saturday</label>
+                </div>
+                <div class="form-check">
+                    <input type="checkbox" name="OperatingDays" value="@DayOfWeek.Sunday" class="form-check-input" id="Sunday"
+                           @(checkedDays.Contains(DayOfWeek.Sunday) ? "checked" : "") />
+                    <label class="form-check-label" for="Sunday">Sunday</label>
+                </div>
+                <span asp-validation-for="OperatingDays" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="TotalSeats" class="form-label"></label>
+                <input asp-for="TotalSeats" class="form-control" type="number" min="1" max="2000" />
+                <span asp-validation-for="TotalSeats" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="BasePrice" class="form-label"></label>
+                <div class="input-group">
+                    <span class="input-group-text">LKR</span>
+                    <input asp-for="BasePrice" class="form-control" type="number" step="0.01" min="0.01" placeholder="0.00" />
+                </div>
+                <span asp-validation-for="BasePrice" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3 form-check">
+                <input asp-for="IsUnderMaintenance" class="form-check-input" />
+                <label asp-for="IsUnderMaintenance" class="form-check-label"></label>
+            </div>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
