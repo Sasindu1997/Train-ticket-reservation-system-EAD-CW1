@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using TrainTicketReservation.Data;
 using TrainTicketReservation.Models;
 
@@ -5,81 +7,134 @@ namespace TrainTicketReservation.Services
 {
     public class ScheduleService : IScheduleService
     {
-        private readonly InMemoryDataStore _dataStore;
+        private readonly TrainReservationDbContext _context;
+        private readonly IMemoryCache _cache;
 
-        public ScheduleService(InMemoryDataStore dataStore)
+        public ScheduleService(TrainReservationDbContext context, IMemoryCache cache)
         {
-            _dataStore = dataStore;
+            _context = context;
+            _cache = cache;
         }
 
-        public List<TrainSchedule> GetAll()
+        public async Task<List<TrainSchedule>> GetAllAsync()
         {
-            return _dataStore.Schedules;
+            return await _context.TrainSchedules.ToListAsync();
         }
 
-        public TrainSchedule GetById(int id)
+        public async Task<TrainSchedule?> GetByIdAsync(int id)
         {
-            return _dataStore.Schedules.FirstOrDefault(s => s.Id == id);
+            return await _context.TrainSchedules.FindAsync(id);
         }
 
-        public void Add(TrainSchedule schedule)
+        public async Task AddAsync(TrainSchedule schedule)
         {
-            schedule.Id = _dataStore.GetNextScheduleId();
-            _dataStore.Schedules.Add(schedule);
+            schedule.CreatedAt = DateTime.Now;
+            schedule.UpdatedAt = DateTime.Now;
+            await _context.TrainSchedules.AddAsync(schedule);
+            await _context.SaveChangesAsync();
         }
 
-        public void Update(TrainSchedule schedule)
+        public async Task UpdateAsync(TrainSchedule schedule)
         {
-            var existing = GetById(schedule.Id);
-            if (existing != null)
+            schedule.UpdatedAt = DateTime.Now;
+            _context.TrainSchedules.Update(schedule);
+
+            try
             {
-                _dataStore.Schedules.Remove(existing);
-                _dataStore.Schedules.Add(schedule);
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw new InvalidOperationException("The schedule was modified by another user. Please refresh and try again.");
             }
         }
 
-        public bool Delete(int id)
+        public async Task<bool> DeleteAsync(int id)
         {
-            var hasBookings = _dataStore.Bookings.Any(b => b.TrainScheduleId == id);
+            var schedule = await GetByIdAsync(id);
+            if (schedule == null)
+            {
+                return false;
+            }
+
+            var hasBookings = await _context.Bookings.AnyAsync(b => b.TrainScheduleId == id);
             if (hasBookings)
             {
                 return false;
             }
 
-            var schedule = GetById(id);
-            if (schedule != null)
-            {
-                _dataStore.Schedules.Remove(schedule);
-                return true;
-            }
-
-            return false;
+            _context.TrainSchedules.Remove(schedule);
+            await _context.SaveChangesAsync();
+            return true;
         }
 
-        public int SeatsBookedOn(int scheduleId, DateTime date)
+        public async Task<int> SeatsBookedOnAsync(int scheduleId, DateTime date)
+        {
+            var cacheKey = $"seats_{scheduleId}_{date:yyyy-MM-dd}";
+
+            if (_cache.TryGetValue(cacheKey, out int seatsBooked))
+            {
+                return seatsBooked;
+            }
+
+            seatsBooked = await CalculateSeatsBookedAsync(scheduleId, date);
+
+            _cache.Set(cacheKey, seatsBooked, TimeSpan.FromMinutes(5));
+
+            return seatsBooked;
+        }
+
+        private async Task<int> CalculateSeatsBookedAsync(int scheduleId, DateTime date)
         {
             var total = 0;
-            foreach (var booking in _dataStore.Bookings)
+
+            var bookings = await _context.Bookings
+                .Where(b => b.TrainScheduleId == scheduleId && b.Status != BookingStatus.Cancelled)
+                .ToListAsync();
+
+            foreach (var booking in bookings)
             {
-                if (booking.TrainScheduleId == scheduleId && booking.Status != BookingStatus.Cancelled)
+                var occurrences = booking.GetOccurrences(date.Date, date.Date);
+                if (occurrences.Any())
                 {
-                    var occurrences = booking.GetOccurrences(date.Date, date.Date);
-                    if (occurrences.Any())
-                    {
-                        total += booking.SeatsBooked;
-                    }
+                    total += booking.SeatsBooked;
                 }
             }
+
             return total;
         }
 
-        public int SeatsRemainingOn(int scheduleId, DateTime date)
+        public async Task<int> SeatsRemainingOnAsync(int scheduleId, DateTime date)
         {
-            var schedule = GetById(scheduleId);
+            var schedule = await GetByIdAsync(scheduleId);
             if (schedule == null) return 0;
 
-            var booked = SeatsBookedOn(scheduleId, date);
+            var booked = await SeatsBookedOnAsync(scheduleId, date);
             return schedule.TotalSeats - booked;
         }
+
+        public List<TrainSchedule> GetAll() => GetAllAsync().Result;
+        public TrainSchedule? GetById(int id) => GetByIdAsync(id).Result;
+        public void Add(TrainSchedule schedule) => AddAsync(schedule).Wait();
+
+        public void Update(TrainSchedule schedule)
+        {
+            try
+            {
+                UpdateAsync(schedule).Wait();
+            }
+            catch (AggregateException ex)
+            {
+                if (ex.InnerException != null)
+                {
+                    throw ex.InnerException;
+                }
+                throw;
+            }
+        }
+
+        public bool Delete(int id) => DeleteAsync(id).Result;
+        public int SeatsBookedOn(int scheduleId, DateTime date) => SeatsBookedOnAsync(scheduleId, date).Result;
+        public int SeatsRemainingOn(int scheduleId, DateTime date) => SeatsRemainingOnAsync(scheduleId, date).Result;
     }
 }

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace TrainTicketReservation.Models
 {
@@ -50,6 +51,15 @@ namespace TrainTicketReservation.Models
 
         [Display(Name = "Created At")]
         public DateTime CreatedAt { get; set; } = DateTime.Now;
+
+        public DateTime UpdatedAt { get; set; } = DateTime.Now;
+
+        [Timestamp]
+        public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+
+        // Navigation properties
+        public virtual TrainSchedule? TrainSchedule { get; set; }
+        public virtual ICollection<SpecialRequest> SpecialRequests { get; set; } = new List<SpecialRequest>();
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {

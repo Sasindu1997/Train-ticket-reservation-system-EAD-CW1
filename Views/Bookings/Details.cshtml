@@ -70,40 +70,42 @@
 @if (specialRequests != null && specialRequests.Any())
 {
     <h3>Special Requests</h3>
-    <table class="table table-striped">
-        <thead>
-            <tr>
-                <th>Type</th>
-                <th>Details</th>
-                <th>Status</th>
-                <th>Created</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var request in specialRequests)
-            {
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
                 <tr>
-                    <td>@request.Type</td>
-                    <td>@request.Details</td>
-                    <td>
-                        @if (request.Status == TrainTicketReservation.Models.SpecialRequestStatus.Pending)
-                        {
-                            <span class="badge bg-warning">Pending</span>
-                        }
-                        else if (request.Status == TrainTicketReservation.Models.SpecialRequestStatus.Fulfilled)
-                        {
-                            <span class="badge bg-success">Fulfilled</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-danger">Rejected</span>
-                        }
-                    </td>
-                    <td>@request.CreatedAt.ToShortDateString()</td>
+                    <th>Type</th>
+                    <th>Details</th>
+                    <th>Status</th>
+                    <th>Created</th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (var request in specialRequests)
+                {
+                    <tr>
+                        <td>@request.Type</td>
+                        <td>@request.Details</td>
+                        <td>
+                            @if (request.Status == TrainTicketReservation.Models.SpecialRequestStatus.Pending)
+                            {
+                                <span class="badge bg-warning">Pending</span>
+                            }
+                            else if (request.Status == TrainTicketReservation.Models.SpecialRequestStatus.Fulfilled)
+                            {
+                                <span class="badge bg-success">Fulfilled</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">Rejected</span>
+                            }
+                        </td>
+                        <td>@request.CreatedAt.ToShortDateString()</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 }
 
 <div class="mt-3">

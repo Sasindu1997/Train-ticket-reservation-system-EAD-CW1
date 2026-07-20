@@ -9,47 +9,49 @@
     <a asp-action="Create" class="btn btn-primary">Create New Schedule</a>
 </p>
 
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Train Name</th>
-            <th>Route</th>
-            <th>Departure</th>
-            <th>Arrival</th>
-            <th>Operating Days</th>
-            <th>Seats</th>
-            <th>Base Price</th>
-            <th>Status</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var schedule in Model)
-        {
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
             <tr>
-                <td>@schedule.TrainName</td>
-                <td>@schedule.RouteLabel</td>
-                <td>@schedule.DepartureTime.ToString(@"hh\:mm")</td>
-                <td>@schedule.ArrivalTime.ToString(@"hh\:mm")</td>
-                <td>@schedule.OperatingDaysLabel</td>
-                <td>@schedule.TotalSeats</td>
-                <td>LKR @schedule.BasePrice.ToString("N2")</td>
-                <td>
-                    @if (schedule.IsUnderMaintenance)
-                    {
-                        <span class="badge bg-danger">Maintenance</span>
-                    }
-                    else
-                    {
-                        <span class="badge bg-success">Active</span>
-                    }
-                </td>
-                <td>
-                    <a asp-action="Details" asp-route-id="@schedule.Id" class="btn btn-sm btn-info">Details</a>
-                    <a asp-action="Edit" asp-route-id="@schedule.Id" class="btn btn-sm btn-warning">Edit</a>
-                    <a asp-action="Delete" asp-route-id="@schedule.Id" class="btn btn-sm btn-danger">Delete</a>
-                </td>
+                <th>Train Name</th>
+                <th>Route</th>
+                <th>Departure</th>
+                <th>Arrival</th>
+                <th>Operating Days</th>
+                <th>Seats</th>
+                <th>Base Price</th>
+                <th>Status</th>
+                <th>Actions</th>
             </tr>
-        }
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            @foreach (var schedule in Model)
+            {
+                <tr>
+                    <td>@schedule.TrainName</td>
+                    <td>@schedule.RouteLabel</td>
+                    <td>@schedule.DepartureTime.ToString(@"hh\:mm")</td>
+                    <td>@schedule.ArrivalTime.ToString(@"hh\:mm")</td>
+                    <td>@schedule.OperatingDaysLabel</td>
+                    <td>@schedule.TotalSeats</td>
+                    <td>LKR @schedule.BasePrice.ToString("N2")</td>
+                    <td>
+                        @if (schedule.IsUnderMaintenance)
+                        {
+                            <span class="badge bg-danger">Maintenance</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success">Active</span>
+                        }
+                    </td>
+                    <td>
+                        <a asp-action="Details" asp-route-id="@schedule.Id" class="btn btn-sm btn-info">Details</a>
+                        <a asp-action="Edit" asp-route-id="@schedule.Id" class="btn btn-sm btn-warning">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@schedule.Id" class="btn btn-sm btn-danger">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

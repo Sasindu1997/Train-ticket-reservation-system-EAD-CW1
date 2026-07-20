@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.EntityFrameworkCore;
 using TrainTicketReservation.Data;
 using TrainTicketReservation.Models;
 using TrainTicketReservation.ViewModels;
@@ -7,18 +8,18 @@ namespace TrainTicketReservation.Services
 {
     public class ReportService : IReportService
     {
-        private readonly InMemoryDataStore _dataStore;
+        private readonly TrainReservationDbContext _context;
         private readonly IScheduleService _scheduleService;
         private readonly ISpecialRequestService _requestService;
 
-        public ReportService(InMemoryDataStore dataStore, IScheduleService scheduleService, ISpecialRequestService requestService)
+        public ReportService(TrainReservationDbContext context, IScheduleService scheduleService, ISpecialRequestService requestService)
         {
-            _dataStore = dataStore;
+            _context = context;
             _scheduleService = scheduleService;
             _requestService = requestService;
         }
 
-        public WeeklyReportViewModel GetWeeklyReport(DateTime anyDateInWeek)
+        public async Task<WeeklyReportViewModel> GetWeeklyReportAsync(DateTime anyDateInWeek)
         {
             var weekStart = anyDateInWeek.Date.AddDays(-(int)anyDateInWeek.DayOfWeek + (int)DayOfWeek.Monday);
             if (anyDateInWeek.DayOfWeek == DayOfWeek.Sunday)
@@ -31,6 +32,11 @@ namespace TrainTicketReservation.Services
                 WeekStart = weekStart
             };
 
+            var bookings = await _context.Bookings
+                .Include(b => b.TrainSchedule)
+                .Include(b => b.SpecialRequests)
+                .ToListAsync();
+
             for (int i = 0; i < 7; i++)
             {
                 var currentDate = weekStart.AddDays(i);
@@ -39,13 +45,13 @@ namespace TrainTicketReservation.Services
                     Date = currentDate
                 };
 
-                foreach (var booking in _dataStore.Bookings)
+                foreach (var booking in bookings)
                 {
                     var occurrences = booking.GetOccurrences(currentDate.Date, currentDate.Date);
                     if (occurrences.Any())
                     {
-                        var schedule = _scheduleService.GetById(booking.TrainScheduleId);
-                        var requests = _requestService.GetByBookingId(booking.Id);
+                        var schedule = booking.TrainSchedule ?? await _scheduleService.GetByIdAsync(booking.TrainScheduleId);
+                        var requests = booking.SpecialRequests.ToList();
 
                         dayReport.Occurrences.Add(new BookingOccurrenceViewModel
                         {
@@ -91,5 +97,8 @@ namespace TrainTicketReservation.Services
 
             return sb.ToString();
         }
+
+        // Synchronous wrapper 
+        public WeeklyReportViewModel GetWeeklyReport(DateTime anyDateInWeek) => GetWeeklyReportAsync(anyDateInWeek).Result;
     }
 }
