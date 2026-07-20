@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using TrainTicketReservation.Data;
 using TrainTicketReservation.ViewModels;
 
@@ -7,18 +8,18 @@ namespace TrainTicketReservation.Services
 {
     public class PredictionService : IPredictionService
     {
-        private readonly InMemoryDataStore _dataStore;
+        private readonly TrainReservationDbContext _context;
         private readonly IScheduleService _scheduleService;
 
-        public PredictionService(InMemoryDataStore dataStore, IScheduleService scheduleService)
+        public PredictionService(TrainReservationDbContext context, IScheduleService scheduleService)
         {
-            _dataStore = dataStore;
+            _context = context;
             _scheduleService = scheduleService;
         }
 
-        public PredictionViewModel PredictOccupancyAndPrice(int scheduleId, DateTime targetDate)
+        public async Task<PredictionViewModel> PredictOccupancyAndPriceAsync(int scheduleId, DateTime targetDate)
         {
-            var schedule = _scheduleService.GetById(scheduleId);
+            var schedule = await _scheduleService.GetByIdAsync(scheduleId);
             if (schedule == null)
             {
                 return new PredictionViewModel
@@ -56,7 +57,7 @@ namespace TrainTicketReservation.Services
             {
                 if (date.DayOfWeek == targetDate.DayOfWeek)
                 {
-                    var booked = _scheduleService.SeatsBookedOn(scheduleId, date);
+                    var booked = await _scheduleService.SeatsBookedOnAsync(scheduleId, date);
                     var occupancy = (double)booked / schedule.TotalSeats;
                     historicalOccupancies.Add(occupancy);
                 }
@@ -83,7 +84,7 @@ namespace TrainTicketReservation.Services
                 peakDayBump = 0.15;
             }
 
-            var currentBooked = _scheduleService.SeatsBookedOn(scheduleId, targetDate);
+            var currentBooked = await _scheduleService.SeatsBookedOnAsync(scheduleId, targetDate);
             var currentOccupancy = (double)currentBooked / schedule.TotalSeats;
 
             var predictedOccupancy = Math.Max(currentOccupancy, Math.Min(1.0, baseOccupancy + trendAdjustment + peakDayBump));
@@ -120,7 +121,7 @@ namespace TrainTicketReservation.Services
             }
 
             explanation += $"Currently {currentBooked} seats are booked ({currentOccupancy:P0}). ";
-            explanation += $"Suggested price: £{suggestedPrice:F2} (base price: £{schedule.BasePrice:F2}).";
+            explanation += $"Suggested price: LKR {suggestedPrice:F2} (base price: LKR {schedule.BasePrice:F2}).";
 
             return new PredictionViewModel
             {
@@ -130,7 +131,7 @@ namespace TrainTicketReservation.Services
             };
         }
 
-        public string Answer(string userMessage)
+        public async Task<string> AnswerAsync(string userMessage)
         {
             DateTime? targetDate = null;
             var dateMatch = Regex.Match(userMessage, @"(\d{1,2})/(\d{1,2})/(\d{4})");
@@ -147,7 +148,7 @@ namespace TrainTicketReservation.Services
                 targetDate = DateTime.Today.AddDays(7);
             }
 
-            var schedules = _scheduleService.GetAll();
+            var schedules = await _scheduleService.GetAllAsync();
             var messageLower = userMessage.ToLower();
 
             var matchedSchedule = schedules.FirstOrDefault(s =>
@@ -166,8 +167,14 @@ namespace TrainTicketReservation.Services
                 return "I couldn't find any train schedules in the system.";
             }
 
-            var prediction = PredictOccupancyAndPrice(matchedSchedule.Id, targetDate.Value);
+            var prediction = await PredictOccupancyAndPriceAsync(matchedSchedule.Id, targetDate.Value);
             return $"**{matchedSchedule.TrainName}** ({matchedSchedule.RouteLabel})\n\n{prediction.Explanation}";
         }
+
+        // Synchronous wrapper methods 
+        public PredictionViewModel PredictOccupancyAndPrice(int scheduleId, DateTime targetDate)
+            => PredictOccupancyAndPriceAsync(scheduleId, targetDate).Result;
+
+        public string Answer(string userMessage) => AnswerAsync(userMessage).Result;
     }
 }

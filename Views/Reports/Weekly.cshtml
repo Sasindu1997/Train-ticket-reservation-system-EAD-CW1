@@ -19,54 +19,56 @@
     {
         <div class="col-12 mb-3">
             <div class="card">
-                <div class="card-header">
-                    <h5>@day.Date.ToString("dddd, MMMM dd")</h5>
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0 text-white">@day.Date.ToString("dddd, MMMM dd")</h5>
                 </div>
                 <div class="card-body">
                     @if (day.Occurrences.Any())
                     {
-                        <table class="table table-sm">
-                            <thead>
-                                <tr>
-                                    <th>Passenger</th>
-                                    <th>Train</th>
-                                    <th>Route</th>
-                                    <th>Seats</th>
-                                    <th>Price</th>
-                                    <th>Special Requests</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var occurrence in day.Occurrences)
-                                {
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
                                     <tr>
-                                        <td>@occurrence.Booking.PassengerName</td>
-                                        <td>@occurrence.Schedule.TrainName</td>
-                                        <td>@occurrence.Schedule.RouteLabel</td>
-                                        <td>@occurrence.Booking.SeatsBooked</td>
-                                        <td>LKR@occurrence.Booking.PricePaid.ToString("N2")</td>
-                                        <td>
-                                            @if (occurrence.SpecialRequests.Any())
-                                            {
-                                                <ul class="mb-0">
-                                                    @foreach (var req in occurrence.SpecialRequests)
-                                                    {
-                                                        <li>@req.Type: @req.Details</li>
-                                                    }
-                                                </ul>
-                                            }
-                                            else
-                                            {
-                                                <span class="text-muted">None</span>
-                                            }
-                                        </td>
+                                        <th>Passenger</th>
+                                        <th>Train</th>
+                                        <th>Route</th>
+                                        <th>Seats</th>
+                                        <th>Price</th>
+                                        <th>Special Requests</th>
                                     </tr>
-                                }
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                    @foreach (var occurrence in day.Occurrences)
+                                    {
+                                        <tr>
+                                            <td>@occurrence.Booking.PassengerName</td>
+                                            <td>@occurrence.Schedule.TrainName</td>
+                                            <td>@occurrence.Schedule.RouteLabel</td>
+                                            <td>@occurrence.Booking.SeatsBooked</td>
+                                            <td>LKR @occurrence.Booking.PricePaid.ToString("N2")</td>
+                                            <td>
+                                                @if (occurrence.SpecialRequests.Any())
+                                                {
+                                                    <ul class="mb-0">
+                                                        @foreach (var req in occurrence.SpecialRequests)
+                                                        {
+                                                            <li>@req.Type: @req.Details</li>
+                                                        }
+                                                    </ul>
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted">None</span>
+                                                }
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
                         <div class="row mt-2">
                             <div class="col-md-4"><strong>Bookings:</strong> @day.BookingCount</div>
-                            <div class="col-md-4"><strong>Revenue:</strong> LKR@day.Revenue.ToString("N2")</div>
+                            <div class="col-md-4"><strong>Revenue:</strong> LKR @day.Revenue.ToString("N2")</div>
                             <div class="col-md-4"><strong>Special Requests:</strong> @day.SpecialRequestCount</div>
                         </div>
                     }
@@ -85,7 +87,7 @@
         <h5>Week Totals</h5>
         <div class="row">
             <div class="col-md-4"><strong>Total Bookings:</strong> @Model.TotalBookings</div>
-            <div class="col-md-4"><strong>Total Revenue:</strong> LKR@Model.TotalRevenue.ToString("N2")</div>
+            <div class="col-md-4"><strong>Total Revenue:</strong> LKR @Model.TotalRevenue.ToString("N2")</div>
             <div class="col-md-4"><strong>Total Special Requests:</strong> @Model.TotalSpecialRequests</div>
         </div>
     </div>

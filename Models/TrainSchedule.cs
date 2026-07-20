@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace TrainTicketReservation.Models
 {
@@ -44,8 +45,19 @@ namespace TrainTicketReservation.Models
         [Display(Name = "Under Maintenance")]
         public bool IsUnderMaintenance { get; set; }
 
+        [Timestamp]
+        public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
+
+        public DateTime UpdatedAt { get; set; } = DateTime.Now;
+
+        public virtual ICollection<Booking> Bookings { get; set; } = new List<Booking>();
+
+        [NotMapped]
         public string RouteLabel => $"{Origin} to {Destination}";
 
+        [NotMapped]
         public string OperatingDaysLabel => string.Join(", ", OperatingDays.OrderBy(d => d));
 
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

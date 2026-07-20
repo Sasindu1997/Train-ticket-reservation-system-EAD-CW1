@@ -23,5 +23,10 @@ namespace TrainTicketReservation.Models
 
         [Display(Name = "Created At")]
         public DateTime CreatedAt { get; set; } = DateTime.Now;
+
+        public DateTime UpdatedAt { get; set; } = DateTime.Now;
+
+        // Navigation property
+        public virtual Booking? Booking { get; set; }
     }
 }

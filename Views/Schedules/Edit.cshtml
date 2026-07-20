@@ -7,6 +7,7 @@
 
 <form asp-action="Edit" method="post">
     <input asp-for="Id" type="hidden" />
+    <input asp-for="RowVersion" type="hidden" />
     <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 
     <div class="row">

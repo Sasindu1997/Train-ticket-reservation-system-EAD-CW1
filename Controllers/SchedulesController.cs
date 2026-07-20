@@ -65,9 +65,17 @@ namespace TrainTicketReservation.Controllers
                 return View(schedule);
             }
 
-            _scheduleService.Update(schedule);
-            TempData["Message"] = "Schedule updated successfully!";
-            return RedirectToAction(nameof(Index));
+            try
+            {
+                _scheduleService.Update(schedule);
+                TempData["Message"] = "Schedule updated successfully!";
+                return RedirectToAction(nameof(Index));
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["Error"] = ex.Message;
+                return View(schedule);
+            }
         }
 
         public IActionResult Delete(int id)

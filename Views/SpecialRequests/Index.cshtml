@@ -10,46 +10,48 @@
     <a asp-action="Create" class="btn btn-primary">Create New Special Request</a>
 </p>
 
-<table class="table table-striped">
-    <thead>
-        <tr>
-            <th>Booking</th>
-            <th>Type</th>
-            <th>Details</th>
-            <th>Status</th>
-            <th>Created</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var request in Model)
-        {
-            var booking = BookingService.GetById(request.BookingId);
+<div class="table-responsive">
+    <table class="table table-striped">
+        <thead>
             <tr>
-                <td>@booking?.PassengerName</td>
-                <td>@request.Type</td>
-                <td>@request.Details</td>
-                <td>
-                    @if (request.Status == TrainTicketReservation.Models.SpecialRequestStatus.Pending)
-                    {
-                        <span class="badge bg-warning">Pending</span>
-                    }
-                    else if (request.Status == TrainTicketReservation.Models.SpecialRequestStatus.Fulfilled)
-                    {
-                        <span class="badge bg-success">Fulfilled</span>
-                    }
-                    else
-                    {
-                        <span class="badge bg-danger">Rejected</span>
-                    }
-                </td>
-                <td>@request.CreatedAt.ToShortDateString()</td>
-                <td>
-                    <a asp-action="Details" asp-route-id="@request.Id" class="btn btn-sm btn-info">Details</a>
-                    <a asp-action="Edit" asp-route-id="@request.Id" class="btn btn-sm btn-warning">Edit</a>
-                    <a asp-action="Delete" asp-route-id="@request.Id" class="btn btn-sm btn-danger">Delete</a>
-                </td>
+                <th>Booking</th>
+                <th>Type</th>
+                <th>Details</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Actions</th>
             </tr>
-        }
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            @foreach (var request in Model)
+            {
+                var booking = BookingService.GetById(request.BookingId);
+                <tr>
+                    <td>@booking?.PassengerName</td>
+                    <td>@request.Type</td>
+                    <td>@request.Details</td>
+                    <td>
+                        @if (request.Status == TrainTicketReservation.Models.SpecialRequestStatus.Pending)
+                        {
+                            <span class="badge bg-warning">Pending</span>
+                        }
+                        else if (request.Status == TrainTicketReservation.Models.SpecialRequestStatus.Fulfilled)
+                        {
+                            <span class="badge bg-success">Fulfilled</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">Rejected</span>
+                        }
+                    </td>
+                    <td>@request.CreatedAt.ToShortDateString()</td>
+                    <td>
+                        <a asp-action="Details" asp-route-id="@request.Id" class="btn btn-sm btn-info">Details</a>
+                        <a asp-action="Edit" asp-route-id="@request.Id" class="btn btn-sm btn-warning">Edit</a>
+                        <a asp-action="Delete" asp-route-id="@request.Id" class="btn btn-sm btn-danger">Delete</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

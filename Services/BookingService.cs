@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using TrainTicketReservation.Data;
 using TrainTicketReservation.Models;
 
@@ -5,76 +7,116 @@ namespace TrainTicketReservation.Services
 {
     public class BookingService : IBookingService
     {
-        private readonly InMemoryDataStore _dataStore;
+        private readonly TrainReservationDbContext _context;
         private readonly IScheduleService _scheduleService;
+        private readonly IMemoryCache _cache;
 
-        public BookingService(InMemoryDataStore dataStore, IScheduleService scheduleService)
+        public BookingService(TrainReservationDbContext context, IScheduleService scheduleService, IMemoryCache cache)
         {
-            _dataStore = dataStore;
+            _context = context;
             _scheduleService = scheduleService;
+            _cache = cache;
         }
 
-        public List<Booking> GetAll()
+        public async Task<List<Booking>> GetAllAsync()
         {
-            return _dataStore.Bookings;
+            return await _context.Bookings
+                .Include(b => b.TrainSchedule)
+                .ToListAsync();
         }
 
-        public Booking GetById(int id)
+        public async Task<Booking?> GetByIdAsync(int id)
         {
-            return _dataStore.Bookings.FirstOrDefault(b => b.Id == id);
+            return await _context.Bookings
+                .Include(b => b.TrainSchedule)
+                .Include(b => b.SpecialRequests)
+                .FirstOrDefaultAsync(b => b.Id == id);
         }
 
-        public BookingResult Add(Booking booking)
+        public async Task<BookingResult> AddAsync(Booking booking)
         {
-            var validation = ValidateBooking(booking, null);
-            if (!validation.Success)
+            using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
             {
-                return validation;
-            }
+                var validation = await ValidateBookingAsync(booking, null);
+                if (!validation.Success)
+                {
+                    return validation;
+                }
 
-            booking.Id = _dataStore.GetNextBookingId();
-            booking.CreatedAt = DateTime.Now;
-            _dataStore.Bookings.Add(booking);
-            return BookingResult.Ok();
+                booking.CreatedAt = DateTime.Now;
+                booking.UpdatedAt = DateTime.Now;
+                await _context.Bookings.AddAsync(booking);
+                await _context.SaveChangesAsync();
+
+                InvalidateCacheForBooking(booking);
+
+                await transaction.CommitAsync();
+                return BookingResult.Ok();
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                return BookingResult.Fail($"Failed to create booking: {ex.Message}");
+            }
         }
 
-        public BookingResult Update(Booking booking)
+        public async Task<BookingResult> UpdateAsync(Booking booking)
         {
-            var existing = GetById(booking.Id);
-            if (existing == null)
-            {
-                return BookingResult.Fail("Booking not found");
-            }
+            using var transaction = await _context.Database.BeginTransactionAsync();
 
-            var validation = ValidateBooking(booking, booking.Id);
-            if (!validation.Success)
+            try
             {
-                return validation;
-            }
+                var existing = await GetByIdAsync(booking.Id);
+                if (existing == null)
+                {
+                    return BookingResult.Fail("Booking not found");
+                }
 
-            _dataStore.Bookings.Remove(existing);
-            _dataStore.Bookings.Add(booking);
-            return BookingResult.Ok();
+                var validation = await ValidateBookingAsync(booking, booking.Id);
+                if (!validation.Success)
+                {
+                    return validation;
+                }
+
+                booking.UpdatedAt = DateTime.Now;
+                _context.Entry(existing).CurrentValues.SetValues(booking);
+
+                await _context.SaveChangesAsync();
+
+                InvalidateCacheForBooking(booking);
+
+                await transaction.CommitAsync();
+                return BookingResult.Ok();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                await transaction.RollbackAsync();
+                return BookingResult.Fail("The booking was modified by another user. Please refresh and try again.");
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                return BookingResult.Fail($"Failed to update booking: {ex.Message}");
+            }
         }
 
-        public void Delete(int id)
+        public async Task DeleteAsync(int id)
         {
-            var booking = GetById(id);
+            var booking = await _context.Bookings.FindAsync(id);
             if (booking != null)
             {
-                _dataStore.Bookings.Remove(booking);
+                InvalidateCacheForBooking(booking);
 
-                var requests = _dataStore.SpecialRequests.Where(r => r.BookingId == id).ToList();
-                foreach (var request in requests)
-                {
-                    _dataStore.SpecialRequests.Remove(request);
-                }
+                _context.Bookings.Remove(booking);
+                await _context.SaveChangesAsync();
             }
         }
 
-        private BookingResult ValidateBooking(Booking booking, int? excludeBookingId)
+        private async Task<BookingResult> ValidateBookingAsync(Booking booking, int? excludeBookingId)
         {
-            var schedule = _scheduleService.GetById(booking.TrainScheduleId);
+            var schedule = await _scheduleService.GetByIdAsync(booking.TrainScheduleId);
             if (schedule == null)
             {
                 return BookingResult.Fail("Train schedule not found");
@@ -95,17 +137,18 @@ namespace TrainTicketReservation.Services
                 }
 
                 var bookedSeats = 0;
-                foreach (var existingBooking in _dataStore.Bookings)
+                var existingBookings = await _context.Bookings
+                    .Where(b => b.TrainScheduleId == booking.TrainScheduleId &&
+                               b.Status != BookingStatus.Cancelled &&
+                               (excludeBookingId == null || b.Id != excludeBookingId))
+                    .ToListAsync();
+
+                foreach (var existingBooking in existingBookings)
                 {
-                    if (existingBooking.TrainScheduleId == booking.TrainScheduleId &&
-                        existingBooking.Status != BookingStatus.Cancelled &&
-                        (excludeBookingId == null || existingBooking.Id != excludeBookingId))
+                    var existingOccurrences = existingBooking.GetOccurrences(occurrenceDate.Date, occurrenceDate.Date);
+                    if (existingOccurrences.Any())
                     {
-                        var existingOccurrences = existingBooking.GetOccurrences(occurrenceDate.Date, occurrenceDate.Date);
-                        if (existingOccurrences.Any())
-                        {
-                            bookedSeats += existingBooking.SeatsBooked;
-                        }
+                        bookedSeats += existingBooking.SeatsBooked;
                     }
                 }
 
@@ -118,5 +161,22 @@ namespace TrainTicketReservation.Services
 
             return BookingResult.Ok();
         }
+
+        private void InvalidateCacheForBooking(Booking booking)
+        {
+            var occurrences = booking.GetOccurrences(booking.TravelDate, booking.RecurrenceEndDate ?? booking.TravelDate);
+            foreach (var date in occurrences)
+            {
+                var cacheKey = $"seats_{booking.TrainScheduleId}_{date:yyyy-MM-dd}";
+                _cache.Remove(cacheKey);
+            }
+        }
+
+        // Synchronous wrapper methods 
+        public List<Booking> GetAll() => GetAllAsync().Result;
+        public Booking? GetById(int id) => GetByIdAsync(id).Result;
+        public BookingResult Add(Booking booking) => AddAsync(booking).Result;
+        public BookingResult Update(Booking booking) => UpdateAsync(booking).Result;
+        public void Delete(int id) => DeleteAsync(id).Wait();
     }
 }
